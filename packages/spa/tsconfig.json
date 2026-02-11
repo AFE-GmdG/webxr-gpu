@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+
+  "compilerOptions": {
+    "outDir": "dist",
+
+    "baseUrl": ".",
+    "paths": {
+      "@afegmdg/xr-engine": ["../xr-engine/src"],
+      "@afegmdg/xr-engine/*": ["../xr-engine/src/*"],
+    },
+  },
+
+  "include": [
+    "src",
+    "../xr-engine/src",
+  ],
+}

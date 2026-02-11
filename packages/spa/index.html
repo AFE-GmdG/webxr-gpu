@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <base href="/" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f1f1f">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <title>SPA</title>
+  <link href="/assets/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+  <script type="module" src="/src/app.ts"></script>
+  <style>
+    :root {
+      --color-primary: #e0e0e0;
+      --color-primary-hover: #ffffff;
+      --color-primary-disabled: #9e9e9e;
+
+      --color-button-background: hsl(180, 25%, 50%);
+      --color-button-background-hover: hsl(180, 25%, 60%);
+      --color-button-background-disabled: hsl(180, 5%, 30%);
+
+      --color-button-border: hsl(180, 25%, 40%);
+      --color-button-border-hover: hsl(180, 25%, 50%);
+      --color-button-border-disabled: hsl(180, 5%, 20%);
+
+      --color-background: #1f1f1f;
+
+      --color-scrollbar-thumb: #424242;
+      --color-scrollbar-thumb-hover: #5a5a5a;
+      --color-scrollbar-track: #232323;
+
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-scrollbar-thumb); /* var(--color-scrollbar-track); */
+    }
+
+    ::-webkit-scrollbar {
+      width: 12px;
+      background: var(--color-scrollbar-track);
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-scrollbar-thumb);
+      border-radius: 6px;
+      min-height: 24px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-scrollbar-thumb-hover);
+    }
+
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    html {
+      height: 100%;
+      user-select: none;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 16px;
+      background-color: var(--color-background);
+      color: var(--color-primary);
+    }
+
+    body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #start-button {
+      display: block;
+      padding: 4rem 8rem;
+      font-size: 64px;
+      color: var(--color-primary);
+      background-color: var(--color-button-background);
+      border: 0.2rem solid var(--color-button-border);
+      border-radius: 100vw;
+      cursor: pointer;
+      transition: background-color 0.3s, border-color 0.3s;
+    }
+
+    #start-button:hover {
+      color: var(--color-primary-hover);
+      background-color: var(--color-button-background-hover);
+      border-color: var(--color-button-border-hover);
+    }
+
+    #start-button[disabled] {
+      color: var(--color-primary-disabled);
+      background-color: var(--color-button-background-disabled);
+      border-color: var(--color-button-border-disabled);
+      cursor: not-allowed;
+    }
+
+    dialog {
+      padding: 2rem 4rem;
+      border-radius: 1rem;
+      opacity: 0.75;
+    }
+
+    dialog > h2 {
+      margin-block: 1rem;
+    }
+
+    dialog > p {
+      margin-block: 0.25rem;
+    }
+
+    dialog > .actions {
+      margin-block: 2rem 1rem;
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    dialog > .actions > button {
+      padding: 0.5rem 1rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app"></div>
+</body>
+
+</html>

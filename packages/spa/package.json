@@ -1,0 +1,24 @@
+{
+  "name": "@afegmdg/spa",
+  "description": "SPA Testanwendung (Spielerei)",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "predev": "rimraf dist",
+    "dev": "vite",
+    "prebuild": "rimraf dist",
+    "build": "vite build",
+    "errorcheck": "tsc --noEmit",
+    "lint": "eslint",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@afegmdg/xr-engine": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.12",
+    "@types/webxr": "0.5.24",
+    "@webgpu/types": "0.1.69"
+  }
+}

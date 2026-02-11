@@ -1,0 +1,20 @@
+{
+  "name": "@afegmdg/xr-engine",
+  "description": "Base engine package for @afegmdg/xr-engine",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "errorcheck": "tsc --noEmit",
+    "lint": "eslint",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.12",
+    "@types/webxr": "0.5.24",
+    "@webgpu/types": "0.1.69"
+  }
+}
