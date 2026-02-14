@@ -72,8 +72,6 @@ class RenderLayer extends Layer {
     if (!commandEncoder) {
       return;
     }
-    // Update the view and projection matrices for the current frame for each eye.
-    this.#rendererApi.updateVRViewProjectionMatrices(pose);
 
     // Dispatch frame render event for the Left Eye (viewIndex 0).
     const leftEyeView = pose.views[0];

@@ -98,6 +98,9 @@ abstract class Application {
   #rendererApi: RendererApi;
   #renderLayer: RenderLayer;
 
+  #leftController: XRInputSource | null = null;
+  #rightController: XRInputSource | null = null;
+
   #onStateChange: StateChangeCallback = () => { };
 
   get layerStack() { return this.#layerStack; }
@@ -201,7 +204,14 @@ abstract class Application {
     xr!.requestSession(
       "immersive-vr",
       {
-        requiredFeatures: ["webgpu", "local", "local-floor"],
+        requiredFeatures: [
+          "webgpu",
+          // "local", // Rotations- und Positionsabhängig, Ursprung bei den Augen
+          "local-floor", // Rotations- und Positionsabhängig, Ursprung bei den Füssen
+          // "bounded-floor", // Wie local-floor, zusätzlich können aber Raumgrenzen angefragt werden.
+          // "unbounded", // Theoretisch für AR-Anwendungen im freien, also ohne Grenzen. API wird von vielen Geräten noch nicht unterstützt.
+          // "viewer", // Ignoriert Kopfposition und Rotation, Ursprung bei den Augen. Geeignet für starre HUDs oder 3D-Video-Player.
+        ],
         optionalFeatures: [],
       },
     ).then(async (session) => {
@@ -214,41 +224,41 @@ abstract class Application {
         this.#onStateChange("ready");
       });
 
-      session.addEventListener("frameratechange", (event: Event) => {
-        console.log("XR Session frameratechange event", event);
-      });
+      // session.addEventListener("frameratechange", (event: Event) => {
+      //   console.log("XR Session frameratechange event", event);
+      // });
 
       session.addEventListener("inputsourceschange", (event: XRInputSourcesChangeEvent) => {
         console.log("XR Session inputsourceschange event", event);
       });
 
-      session.addEventListener("select", (event: XRInputSourceEvent) => {
-        console.log("XR Session select event", event);
-      });
+      // session.addEventListener("select", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session select event", event);
+      // });
 
-      session.addEventListener("selectstart", (event: XRInputSourceEvent) => {
-        console.log("XR Session selectstart event", event);
-      });
+      // session.addEventListener("selectstart", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session selectstart event", event);
+      // });
 
-      session.addEventListener("selectend", (event: XRInputSourceEvent) => {
-        console.log("XR Session selectend event", event);
-      });
+      // session.addEventListener("selectend", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session selectend event", event);
+      // });
 
-      session.addEventListener("squeeze", (event: XRInputSourceEvent) => {
-        console.log("XR Session squeeze event", event);
-      });
+      // session.addEventListener("squeeze", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session squeeze event", event);
+      // });
 
-      session.addEventListener("squeezestart", (event: XRInputSourceEvent) => {
-        console.log("XR Session squeezestart event", event);
-      });
+      // session.addEventListener("squeezestart", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session squeezestart event", event);
+      // });
 
-      session.addEventListener("squeezeend", (event: XRInputSourceEvent) => {
-        console.log("XR Session squeezeend event", event);
-      });
+      // session.addEventListener("squeezeend", (event: XRInputSourceEvent) => {
+      //   console.log("XR Session squeezeend event", event);
+      // });
 
-      session.addEventListener("visibilitychange", (event: XRSessionEvent) => {
-        console.log("XR Session visibilitychange event", event);
-      });
+      // session.addEventListener("visibilitychange", (event: XRSessionEvent) => {
+      //   console.log("XR Session visibilitychange event", event);
+      // });
 
       // Sobald die Session gestartet ist, teilen wir dies dem RenderLayer mit.
       this.#renderLayer.setXRSession(session);
@@ -271,7 +281,7 @@ abstract class Application {
 
       // Frage den Reference Space an.
       // Dieser wird benötigt, um die View- und Projection-Matrizen für das Rendering zu berechnen.
-      const referenceSpace = await session.requestReferenceSpace("local-floor"); // "local" könnte auch funktionieren, je nach Anwendungsfall.
+      const referenceSpace = await session.requestReferenceSpace("local-floor");
 
       // Außerdem wechseln wir in den "running" Zustand, damit das Browser-UI entsprechend aktualisiert werden kann.
       this.#onStateChange("running");
@@ -302,6 +312,19 @@ abstract class Application {
         // Frage die aktuelle Pose der Session ab.
         const pose = frameData.getViewerPose(referenceSpace);
 
+        // Frage die Input-Sources und Posen ab.
+        // Die Input-Sources können leer sein und sich von Frame zu Frame ändern.
+        this.#leftController = null;
+        this.#rightController = null;
+        for (const inputSource of session.inputSources) {
+          if (inputSource.handedness === "left" && !this.#leftController) {
+            this.#leftController = inputSource;
+          }
+          if (inputSource.handedness === "right" && !this.#rightController) {
+            this.#rightController = inputSource;
+          }
+        }
+
         // Versuche im ersten Frame die maximale unterstützte Bildwiederholrate der Session zu setzen.
         if (frame === 0) {
           const supportedFrameRates = frameData.session.supportedFrameRates ? [...frameData.session.supportedFrameRates] : [];
@@ -328,7 +351,10 @@ abstract class Application {
           return;
         }
 
-        console.log(`XR Frame ${frame}: deltaTime=${deltaTime.toFixed(2)}ms, avgFps=${avgFps.toFixed(2)}, 1%LowFps=${onePercentLowFps.toFixed(2)}`);
+        // console.log(`XR Frame ${frame}: deltaTime=${deltaTime.toFixed(2)}ms, avgFps=${avgFps.toFixed(2)}, 1%LowFps=${onePercentLowFps.toFixed(2)}`);
+
+        // Update the view and projection matrices for the current frame for each eye.
+        this.#rendererApi.updateVRViewProjectionMatrices(frameData, referenceSpace, pose, this.#leftController, this.#rightController);
 
         this.layerStack.onUpdate(frameData, pose, frame, deltaTime, avgFps, onePercentLowFps);
         this.#renderLayer.render({
@@ -354,6 +380,8 @@ abstract class Application {
         // Wenn die Session nicht gestartet werden konnte,
         // z.B. weil der User die Berechtigung verweigert hat, gehen wir zurück in den "ready" Zustand,
         // damit der User es erneut versuchen kann.
+        // Trotzdem geben wir den Fehler auf der Konsole aus, damit ich ihn bemerke.
+        console.error(`Failed to start XR session:\n${error.message}`);
         this.#onStateChange("ready");
         return;
       }

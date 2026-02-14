@@ -242,8 +242,14 @@ class RendererApi {
     return device;
   }
 
-  /* VR View Projection Matrices */
-  updateVRViewProjectionMatrices(pose: XRViewerPose) {
+  /* VR View und Projection-, sowie Controller Matrizen */
+  updateVRViewProjectionMatrices(
+    frameData: XRFrame,
+    referenceSpace: XRReferenceSpace | XRBoundedReferenceSpace,
+    pose: XRViewerPose,
+    leftController: XRInputSource | null,
+    rightController: XRInputSource | null,
+  ) {
     // Aktualisiere die View und Projection Matrizen für beide Augen im CPU-seitigen Buffer.
     const leftEyeView = pose.views[0];
     const rightEyeView = pose.views[1];
@@ -251,6 +257,42 @@ class RendererApi {
     this.#vrViewProjectionMatrixUniformBufferData.set(leftEyeView.projectionMatrix, 16); // Linkes Auge, Projection Matrix
     this.#vrViewProjectionMatrixUniformBufferData.set(rightEyeView.transform.inverse.matrix, 64); // Rechtes Auge, View Matrix
     this.#vrViewProjectionMatrixUniformBufferData.set(rightEyeView.projectionMatrix, 80); // Rechtes Auge, Projection Matrix
+
+    // Setze den float @32, @48, @96 und @112 auf -100.
+    // Den Wert kann ich im Shader abfragen, um zu erkennen, ob die Controller Posen gültig sind.
+    // Ein Wert von -100 für M[00] in der Transform-Matrix ist so gut wie ausgeschlossen.
+    // Der Matrix-Wert M[00] wird für die Skalierung der Controller verwendet.
+    // Übliche Werte wären hier in etwa im Bereich von 0.0 bis 1.0.
+    // Ein Wert von -100 ergibt hier keinen Sinn und ist als Indikator für "Controller nicht vorhanden" gut geeignet.
+    // Bei vorhandenen Controllern werden die Werte an diesen Offsets mit den tatsächlichen Transformationsdaten der Controller überschrieben.
+    this.#vrViewProjectionMatrixUniformBufferData[32] = -100; // Linkes Auge, Controller Pose (linke Hand)
+    this.#vrViewProjectionMatrixUniformBufferData[48] = -100; // Linkes Auge, Controller Pose (rechte Hand)
+    this.#vrViewProjectionMatrixUniformBufferData[96] = -100; // Rechtes Auge, Controller Pose (linke Hand)
+    this.#vrViewProjectionMatrixUniformBufferData[112] = -100; // Rechtes Auge, Controller Pose (rechte Hand)
+
+    if (leftController && leftController.gripSpace) {
+      const leftPose = frameData.getPose(leftController.gripSpace, referenceSpace);
+      if (leftPose) {
+        // Ob ich hier die transform.matrix oder die inverse.matrix verwenden muss,
+        // muss ich noch ermitteln.
+        // Aktuell gebe ich erst einmal die transform.matrix aus...
+
+        // linke Hand Position und Rotation @ 32 (Matrix für linkes Auge)
+        this.#vrViewProjectionMatrixUniformBufferData.set(leftPose.transform.matrix, 32);
+        // linke Hand Position und Rotation @ 96 (Matrix für rechtes Auge)
+        this.#vrViewProjectionMatrixUniformBufferData.set(leftPose.transform.matrix, 96);
+      }
+    }
+
+    if (rightController && rightController.gripSpace) {
+      const rightPose = frameData.getPose(rightController.gripSpace, referenceSpace);
+      if (rightPose) {
+        // rechte Hand Position und Rotation @ 48 (Matrix für linkes Auge)
+        this.#vrViewProjectionMatrixUniformBufferData.set(rightPose.transform.matrix, 48);
+        // rechte Hand Position und Rotation @ 112 (Matrix für rechtes Auge)
+        this.#vrViewProjectionMatrixUniformBufferData.set(rightPose.transform.matrix, 112);
+      }
+    }
 
     this.#gpuDevice.queue.writeBuffer(
       this.#vrViewProjectionMatrixUniformBuffer,
